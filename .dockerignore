@@ -7,7 +7,7 @@
 *.swo
 docker-compose.yml
 dm.key
-dm8-min.tar
+dm8-mini.tar
 DMInstall.bin
 *.tgz
 *.bin
