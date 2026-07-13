@@ -1,0 +1,76 @@
+# ============================================
+# 达梦数据库 Docker Compose 部署模板
+# ============================================
+# 使用方式:
+#   docker-compose up -d          # 启动
+#   docker-compose down           # 停止
+#   docker-compose logs -f        # 查看日志
+#   docker-compose restart        # 重启
+# ============================================
+
+services:
+  dm8:
+    # 构建配置（如使用本地构建的镜像；若使用远程镜像，移除 build 配置）
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dm8:mini
+
+    container_name: dm8
+
+    restart: always
+
+    # 以 dmdba 用户运行（与镜像内 UID 53321 保持一致）
+    user: dmdba
+
+    # 端口映射
+    ports:
+      - "5237:5236"
+
+    # 环境变量配置
+    environment:
+      # --- 数据库密码 ---
+      SYSDBA_PWD: SyspwDBA_137
+      SYSAUDITOR_PWD: SyspwDBA_137
+      # SYSSSO_PWD: SyspwDBA_137  # 仅在挂载 dm.key 时使用
+
+      # --- 数据库初始化参数 ---
+      PAGE_SIZE: 16            # 页大小: 4/8/16/32 (KB)，默认 32
+      EXTENT_SIZE: 32          # 簇大小: 16/32/64 (页)，默认 16
+      CHARSET: 0               # 字符集: 0=GB18030, 1=UTF-8, 2=EUC-KR
+      CASE_SENSITIVE: 1        # 大小写敏感: 1=是, 0=否
+      BLANK_PAD_MODE: 0        # 末尾空格填充模式: 0=不填充, 1=填充
+      ARCH_FLAG: 1             # 归档模式: 0=关闭, 1=开启
+      ARCH_SPACE_LIMIT: 10240  # 归档空间限制 (MB)
+
+      # --- 日志大小 ---
+      LOG_SIZE: 512            # 日志文件大小 (MB)
+
+    # 数据卷挂载（建议提前创建宿主机目录并授权）
+    volumes:
+      - /data/dmdb/dmdata:/dmdata    # 数据文件
+      - /data/dmdb/dmarch:/dmarch    # 归档日志
+      - /data/dmdb/dmslog:/dmslog    # SQL 日志
+      # - /data/dmdb/dm.key:/dmdbms/bin/dm.key:ro   # 可选：挂载授权文件
+
+    # 健康检查
+    healthcheck:
+      test: /dmdbms/bin/disql SYSDBA/${SYSDBA_PWD}@localhost:${PORT_NUM} -e "select 1;" > /dev/null 2>&1 || exit 1
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+    # 资源限制（根据实际环境调整）
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 8g
+    #       cpus: "4"
+
+    # 日志限制
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "3"

@@ -1,0 +1,14 @@
+# 排除本地文件，减小构建上下文
+.git
+.gitignore
+*.md
+*.log
+*.swp
+*.swo
+docker-compose.yml
+dm.key
+dm8-min.tar
+DMInstall.bin
+*.tgz
+*.bin
+docker-compose-linux-x86_64
